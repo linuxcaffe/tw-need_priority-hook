@@ -1,6 +1,12 @@
 CHANGES for tw-priority-hook
 =============================
 
+v0.6.4 - 2026-12-20
+-------------------
+- need.rc: priorities sort 1,2,H,3,4,M,(none),5,6,L, so H, M and L sit beside the 2, 4 and 6 they
+  become, and tasks with no priority come after M instead of first. An installed need.rc is kept
+  as it is: copy the uda.priority.values line from need.rc.new
+
 v0.6.3 - 2026-10-20
 -------------------
 - nn: usage prints again instead of "None". make-awesome's timing block sat above the module

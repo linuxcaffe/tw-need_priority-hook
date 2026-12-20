@@ -5,7 +5,8 @@
 # UDA Definition
 uda.priority.type=string
 uda.priority.label=Priority
-uda.priority.values=1,2,3,4,5,6,H,M,L
+# Sort order, highest first; the empty value (after M) is tasks with no priority
+uda.priority.values=1,2,H,3,4,M,,5,6,L
 
 # Urgency coefficients (higher priority = more urgent)
 urgency.uda.priority.1.coefficient=20.0
