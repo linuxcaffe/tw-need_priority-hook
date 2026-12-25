@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# version 0.6.0
+# version 0.6.5
 """
 on-add_need-priority.py - Automatic priority assignment hook
 Part of tw-need_priority-hook

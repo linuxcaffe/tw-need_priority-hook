@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# version 0.6.2
+# version 0.6.5
 """
 on-modify_need-priority.py - Normalize H/M/L priority on modify
 Part of tw-need_priority-hook

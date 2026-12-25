@@ -1,6 +1,11 @@
 CHANGES for tw-priority-hook
 =============================
 
+v0.6.5 - 2026-12-25
+-------------------
+- Faster: on-exit loads json and subprocess only when a task changed, on-modify nothing unless a
+  priority is H, M or L
+
 v0.6.4 - 2026-12-20
 -------------------
 - need.rc: priorities sort 1,2,H,3,4,M,(none),5,6,L, so H, M and L sit beside the 2, 4 and 6 they
