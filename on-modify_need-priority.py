@@ -32,8 +32,6 @@ if _os_timing.environ.get('TW_TIMING'):
 
 import os
 import sys
-from pathlib import Path
-from datetime import datetime
 
 # Debug configuration
 DEBUG_MODE = 0  # Set to 1 to enable debug output
@@ -50,20 +48,22 @@ debug_active = DEBUG_MODE == 1 or tw_debug_level > 0
 # Determine log directory
 def get_log_dir():
     """Hooks always log to ~/.task/logs/debug/"""
-    log_dir = Path.home() / '.task' / 'logs' / 'debug'
+    from pathlib import Path as _Path
+    log_dir = _Path.home() / '.task' / 'logs' / 'debug'
     log_dir.mkdir(parents=True, exist_ok=True)
     return log_dir
 
 # Initialize debug logger
 if debug_active:
+    from datetime import datetime as _datetime
     DEBUG_LOG_DIR = get_log_dir()
-    DEBUG_SESSION_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
+    DEBUG_SESSION_ID = _datetime.now().strftime("%Y%m%d_%H%M%S")
     DEBUG_LOG_FILE = DEBUG_LOG_DIR / f"on-modify_need-priority.py_debug_{DEBUG_SESSION_ID}.log"
 
     def debug_log(message, level=1):
         """Write debug message to log file and stderr"""
         if debug_active and (DEBUG_MODE == 1 or tw_debug_level >= level):
-            timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+            timestamp = _datetime.now().strftime("%H:%M:%S.%f")[:-3]
             prefix = f"[DEBUG-{level}]"
             log_line = f"{timestamp} {prefix} {message}\n"
             with open(DEBUG_LOG_FILE, 'a') as f:
@@ -72,7 +72,7 @@ if debug_active:
 
     with open(DEBUG_LOG_FILE, 'w') as f:
         f.write("=" * 70 + "\n")
-        f.write(f"Debug Session - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+        f.write(f"Debug Session - {_datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.write(f"Script: on-modify_need-priority.py\n")
         f.write(f"Debug Mode: {DEBUG_MODE}\n")
         f.write(f"TW_DEBUG Level: {tw_debug_level}\n")
@@ -86,7 +86,20 @@ else:
         pass
 
 # ============================================================================
+# Only a priority of H, M or L needs changing here.
+# Hand the task back as it came, before the imports below (most of this hook's time). A quote inside
+# a value is written \", so `"key":` can only be a key.
+if __name__ == '__main__':
+    import io
+    _in = sys.stdin.read()
+    _old, _, _new = _in.strip().partition('\n')
+    if _old.startswith('{') and _new.startswith('{') and not any(p in _new for p in ('"H"', '"M"', '"L"')):
+        print(_new)
+        sys.exit(0)
+    sys.stdin = io.StringIO(_in)
+
 import json
+import time
 
 # ============================================================================
 # Original Code Below
@@ -105,7 +118,7 @@ def log(message):
     """Write to hook log file"""
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
         with open(LOG_FILE, 'a') as f:
             f.write(f"[{timestamp}] {message}\n")
     except Exception as e:
