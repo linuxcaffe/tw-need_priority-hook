@@ -2,7 +2,7 @@
 # Replaces pri:H/M/L with pri:1-6, after Maslow's hierarchy of needs, with filters to match
 
 name=need-priority
-version=0.6.5
+version=0.7.0
 type=hook
 description=Replaces pri:H/M/L with pri:1-6, after Maslow's hierarchy of needs, with filters to match
 repo=https://github.com/linuxcaffe/tw-need_priority-hook

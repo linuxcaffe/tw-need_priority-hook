@@ -121,7 +121,15 @@ lookahead=2d
 lookback=1w
 ```
 
-Supported filter types: `+tag`, `proj:name`, `proj.has:text`, `desc.has:text`
+| Rule term | Matches |
+|---|---|
+| `+tag` | a tag, also one written as `:tag:` with [wikitags](https://github.com/linuxcaffe/tw-wikitags-hook) 1.1.0+ |
+| `project:home` or `proj:home` | `home` and `home.garden`, but not `homework` |
+| `project.is:home` | `home` alone |
+| `project.has:text` | a project with the text anywhere in its name |
+| `desc.has:text` | the description contains it, in any case |
+
+These are the same terms as in [gittw](https://github.com/linuxcaffe/gittw)'s group rules.
 
 Set span via: `nn span 3` or `nn span 2-4` (range)
 

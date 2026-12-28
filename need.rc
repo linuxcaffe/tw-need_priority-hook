@@ -17,8 +17,10 @@ urgency.uda.priority.5.coefficient=4.0
 urgency.uda.priority.6.coefficient=0.0
 
 # Auto-assignment rules
-# Format: priority.N.auto=filter_expression
-# Multiple filters are OR'd together
+# Format: priority.N.auto=term,term,...  (any one is enough)
+#   +tag                 project:home (or proj:)  home and home.garden, not homework
+#   desc.has:text        project.is:home          home alone
+#                        project.has:text         anywhere in the project's name
 # First match wins (checked in priority order 1-6)
 
 # Priority 1: Physiological - air, water, food, shelter, medical

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# version 0.6.5
+# version 0.7.0
 """
 on-add_need-priority.py - Automatic priority assignment hook
 Part of tw-need_priority-hook
@@ -87,7 +87,6 @@ else:
 
 # ============================================================================
 import json
-import re
 import time
 
 # ============================================================================
@@ -97,8 +96,6 @@ import time
 
 # Configuration
 TASK_DIR = os.environ.get('TW_TASK_DIR', os.path.expanduser("~/.task"))
-CONFIG_DIR = os.path.join(TASK_DIR, "config")
-CONFIG_FILE = os.path.join(CONFIG_DIR, "need.rc")
 LOG_DIR = os.path.join(TASK_DIR, "logs", "debug")
 LOG_FILE = os.path.join(LOG_DIR, "on-add.log")
 
@@ -112,72 +109,62 @@ def log(message):
     except Exception as e:
         print(f"LOG ERROR: {e}", file=sys.stderr)
 
-def parse_auto_rules(config_file):
-    """
-    Parse priority.N.auto rules from need.rc
-    Returns dict: {priority_level: [filter1, filter2, ...]}
-    """
+# What auto (below) fills in, and from which rules
+AUTO = dict(attr='priority', rules='priority.*.auto', files=['config/need.rc'], values='123456', default='4')
+
+# >>> tw_auto.py >>> a copy: edit awesome-taskwarrior/lib/tw_auto.py, then make-awesome.py --libs
+import os
+
+
+def auto_rules(auto, task_dir):
+    """[(value, [term, ...])]: in the order of auto['values'], else as written."""
+    head, _, tail = auto['rules'].partition('*')
     rules = {}
-    try:
-        with open(config_file, 'r') as f:
-            for line in f:
-                line = line.strip()
-                # Match: priority.N.auto=filter,filter,filter
-                match = re.match(r'^priority\.([1-6])\.auto=(.+)$', line)
-                if match:
-                    level = match.group(1)
-                    filters = [f.strip() for f in match.group(2).split(',')]
-                    rules[level] = filters
-    except Exception as e:
-        log(f"ERROR parsing config: {e}")
-        return {}
-    
-    return rules
+    for name in auto['files']:
+        try:
+            with open(os.path.join(task_dir, name), encoding='utf-8', errors='replace') as f:
+                for line in f:
+                    key, sep, terms = line.split('#', 1)[0].partition('=')
+                    key = key.strip()
+                    value = key[len(head):-len(tail)]
+                    if sep and value and '.' not in value and key == head + value + tail:
+                        rules[value] = [t.strip() for t in terms.split(',') if t.strip()]
+        except OSError:
+            pass
+    return [(v, rules[v]) for v in auto.get('values', rules) if v in rules]
 
-def task_matches_filter(task, filter_expr):
-    """
-    Check if task matches a filter expression
-    Supports: +tag, proj:name, proj.has:name, desc.has:text
-    """
-    # Tag match: +tag
-    if filter_expr.startswith('+'):
-        tag = filter_expr[1:]
-        return tag in task.get('tags', [])
-    
-    # Project exact match: proj:name
-    if filter_expr.startswith('proj:'):
-        proj = filter_expr[5:]
-        return task.get('project', '') == proj
-    
-    # Project contains: proj.has:name
-    if filter_expr.startswith('proj.has:'):
-        proj = filter_expr[9:]
-        return proj in task.get('project', '')
-    
-    # Description contains: desc.has:text
-    if filter_expr.startswith('desc.has:'):
-        text = filter_expr[9:]
-        return text.lower() in task.get('description', '').lower()
-    
-    return False
 
-def determine_priority(task, rules):
-    """
-    Determine priority based on auto-assignment rules
-    Returns priority level (1-6) or None if no match
-    """
-    # Check each priority level in order (1-6)
-    for level in ['1', '2', '3', '4', '5', '6']:
-        if level not in rules:
-            continue
-        
-        filters = rules[level]
-        for filter_expr in filters:
-            if task_matches_filter(task, filter_expr):
-                log(f"Matched '{filter_expr}' -> pri:{level}")
-                return level
-    
+def auto_term(term, task):
+    """Does one term match the task? None: not a term auto knows, so it never matches."""
+    if term.startswith('+') and len(term) > 1:
+        return term[1:] in (task.get('tags') or [])
+    key, _, value = term.partition(':')
+    if not value:
+        return None
+    name, _, how = key.partition('.')
+    if name in ('project', 'proj', 'pro'):
+        project = task.get('project') or ''
+        if how == '':
+            return project == value or project.startswith(value + '.')
+        if how == 'is':
+            return project == value
+        if how == 'has':
+            return value in project
+    if name in ('description', 'desc') and how == 'has':
+        return value.lower() in (task.get('description') or '').lower()
     return None
+
+
+def auto_assign(auto, rules, task):
+    """(value, the term that matched), (default, None), or None when set already or nothing matches."""
+    if task.get(auto['attr']):
+        return None
+    for value, terms in rules:
+        for term in terms:
+            if auto_term(term, task):
+                return value, term
+    return (auto['default'], None) if auto.get('default') else None
+# <<< tw_auto.py <<<
 
 def main():
     """Hook entry point"""
@@ -195,29 +182,13 @@ def main():
             task['priority'] = _PRIORITY_MAP[orig]
             log(f"Normalized priority {orig} -> {task['priority']}")
 
-        # Check if priority already set by user
-        if 'priority' in task and task['priority']:
-            log(f"Priority already set to {task['priority']}")
-            print(json.dumps(task))
-            return 0
-        
-        # Parse auto-assignment rules
-        rules = parse_auto_rules(CONFIG_FILE)
-        assigned_priority = None
-        
-        if rules:
-            # Try auto-assignment based on rules
-            assigned_priority = determine_priority(task, rules)
-            
-        if assigned_priority:
-            # Auto-assignment succeeded - silent
-            task['priority'] = assigned_priority
-            log(f"Auto-assigned priority: {assigned_priority}")
+        hit = auto_assign(AUTO, auto_rules(AUTO, TASK_DIR), task)
+        if hit:
+            task['priority'], term = hit
+            log(f"Matched '{term}'" if term else "No rule matched, using the default")
         else:
-            # No auto-match - use default (user can change later)
-            task['priority'] = '4'
-            log("No rule matched, using default pri:4")
-        
+            log("Priority already set")
+
         log(f"Final priority: {task['priority']}")
         
         # Output modified task (on-exit then updates the need context with it in the database)

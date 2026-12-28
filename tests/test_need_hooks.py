@@ -114,6 +114,9 @@ def test_exit_with_no_pending_tasks_clears_the_filter(sandbox):
     ({'description': 'whatever'}, '4'),
     ({'description': 'old style', 'priority': 'H'}, '2'),
     ({'description': 'mine', 'priority': '5'}, '5'),
+    ({'description': 'weed', 'project': 'home.garden'}, '3'),       # 0.7.0: subprojects too
+    ({'description': 'essay', 'project': 'homework'}, '4'),
+    ({'description': 'both', 'project': 'home', 'tags': ['urgent']}, '1'),
 ])
 def test_add_assigns_priority_and_leaves_the_filter(sandbox, task, priority):
     r = sandbox.run('on-add_need-priority.py', json.dumps(task) + '\n')
@@ -121,6 +124,16 @@ def test_add_assigns_priority_and_leaves_the_filter(sandbox, task, priority):
     assert json.loads(r.stdout)['priority'] == priority
     assert not sandbox.calls.exists()                   # no export during an add
     assert sandbox.filter() == 'context.need.read=OLD'
+
+
+def test_rules_as_a_person_writes_them(sandbox):
+    sandbox.need.write_text('priority.1.auto = project:clinic, +pain  # at once\npriority.7.auto=+dream\n')
+    for task, want in (({'project': 'clinic'}, '1'), ({'tags': ['pain']}, '1'), ({'tags': ['dream']}, '4')):
+        r = sandbox.run('on-add_need-priority.py', json.dumps(dict(task, description='x')) + '\n')
+        assert json.loads(r.stdout)['priority'] == want
+    sandbox.need.unlink()                               # no rules at all: the default
+    r = sandbox.run('on-add_need-priority.py', '{"description":"x"}\n')
+    assert r.returncode == 0 and json.loads(r.stdout)['priority'] == '4'
 
 
 # ── on-modify: H/M/L on modify too ───────────────────────────────────────────
