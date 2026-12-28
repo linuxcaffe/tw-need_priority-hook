@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# version 0.7.0
+# version 0.7.1
 """
 on-modify_need-priority.py - Normalize H/M/L priority on modify
 Part of tw-need_priority-hook
@@ -89,6 +89,11 @@ else:
 # Only a priority of H, M or L needs changing here.
 # Hand the task back as it came, before the imports below (most of this hook's time). A quote inside
 # a value is written \", so `"key":` can only be a key.
+# UTF-8 in and out, any other byte kept as it is. Text goes back unescaped (ensure_ascii=False): task stores an
+# emoji it gets as \ud83c\udf89 as bytes that aren't UTF-8.
+for _s in (sys.stdin, sys.stdout):
+    _s.reconfigure(encoding='utf-8', errors='surrogateescape')
+
 if __name__ == '__main__':
     import io
     _in = sys.stdin.read()
@@ -140,7 +145,7 @@ def main():
             log(f"Normalized priority {orig} -> {task['priority']}")
 
         # Output the (possibly modified) task; on-exit updates the need context afterwards
-        print(json.dumps(task))
+        print(json.dumps(task, ensure_ascii=False))
         return 0
 
     except Exception as e:

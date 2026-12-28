@@ -213,7 +213,7 @@ need.rc                    # Configuration + UDA + context definition
 ## Compatibility
 
 - Taskwarrior 2.6.2
-- Python 3.6+
+- Python 3.7+
 
 ---
 

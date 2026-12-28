@@ -153,3 +153,17 @@ def test_modify_without_priority_passes_through(sandbox):
     task = {'uuid': 'a', 'description': 'no priority'}
     r = sandbox.run('on-modify_need-priority.py', json.dumps(task) + '\n' + json.dumps(task) + '\n')
     assert json.loads(r.stdout) == task
+
+
+# ── text goes back as it came (0.7.1) ────────────────────────────────────────
+
+@pytest.mark.parametrize('hook', ['on-add_need-priority.py', 'on-modify_need-priority.py'])
+@pytest.mark.parametrize('text', ['party 🎉 café'.encode(), b'old \xed\xa0\xbc\xed\xbe\x89 bytes'])
+def test_text_is_never_escaped_or_lost(sandbox, tmp_path, hook, text):
+    """task stores an escaped emoji as bytes that aren't UTF-8; a task that has some must still work"""
+    line = b'{"description":"' + text + b'","priority":"H"}\n'
+    env = dict(os.environ, TW_TASK_DIR=str(sandbox.dir))
+    r = subprocess.run([sys.executable, str(REPO / hook)], input=line * (2 if 'modify' in hook else 1),
+                       capture_output=True, env=env)
+    assert r.returncode == 0 and not r.stderr
+    assert text in r.stdout and b'"priority": "2"' in r.stdout

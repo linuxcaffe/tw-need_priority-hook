@@ -1,6 +1,12 @@
 CHANGES for tw-priority-hook
 =============================
 
+v0.7.1 - 2026-12-28
+-------------------
+- An emoji in a task stays an emoji. The hooks handed it back escaped (\ud83c\udf89), which task
+  stores as bytes that aren't UTF-8. Tasks that already have such bytes pass through unchanged
+- Needs Python 3.7
+
 v0.7.0 - 2026-12-28
 -------------------
 - The rules are read by auto, the fleet's shared code for them (awesome-taskwarrior lib/tw_auto.py),

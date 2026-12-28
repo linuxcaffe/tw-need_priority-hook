@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# version 0.7.0
+# version 0.7.1
 """
 on-add_need-priority.py - Automatic priority assignment hook
 Part of tw-need_priority-hook
@@ -104,7 +104,7 @@ def log(message):
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
         timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-        with open(LOG_FILE, 'a') as f:
+        with open(LOG_FILE, 'a', encoding='utf-8', errors='backslashreplace') as f:
             f.write(f"[{timestamp}] {message}\n")
     except Exception as e:
         print(f"LOG ERROR: {e}", file=sys.stderr)
@@ -166,6 +166,12 @@ def auto_assign(auto, rules, task):
     return (auto['default'], None) if auto.get('default') else None
 # <<< tw_auto.py <<<
 
+# UTF-8 in and out, any other byte kept as it is. Text goes back unescaped (ensure_ascii=False): task stores an
+# emoji it gets as \ud83c\udf89 as bytes that aren't UTF-8.
+for _s in (sys.stdin, sys.stdout):
+    _s.reconfigure(encoding='utf-8', errors='surrogateescape')
+
+
 def main():
     """Hook entry point"""
     try:
@@ -192,7 +198,7 @@ def main():
         log(f"Final priority: {task['priority']}")
         
         # Output modified task (on-exit then updates the need context with it in the database)
-        print(json.dumps(task))
+        print(json.dumps(task, ensure_ascii=False))
         return 0
         
     except Exception as e:
