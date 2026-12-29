@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# version 0.7.1
+# version 0.7.2
 """
 on-exit_need-priority.py - Keep the need context filter in step with the tasks
 Part of tw-need_priority-hook

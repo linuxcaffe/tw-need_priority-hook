@@ -42,8 +42,8 @@ priority.5.auto=+creative,+art,+music,+writing,proj:creative,proj:personal
 priority.6.auto=+goals,+dreams,+legacy,proj:goals,proj:vision
 
 # Context span setting - how many priority levels to show
-# Set with: task config span 3   (or nn span 3)
-# Range:    task config span 2-4 (or nn span 2-4)
+# Set with: nn span 3, or nn span 2-4 for a range (or edit it here)
+# Not with task config: that writes to .taskrc, and only this file is read for it
 # Default: 2 (if not set)
 span=3
 

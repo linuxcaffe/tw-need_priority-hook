@@ -1,6 +1,10 @@
 CHANGES for tw-priority-hook
 =============================
 
+v0.7.2 - 2026-12-29
+-------------------
+- need.rc says how to set span: nn span 3. task config span never worked, as it writes to .taskrc
+
 v0.7.1 - 2026-12-28
 -------------------
 - An emoji in a task stays an emoji. The hooks handed it back escaped (\ud83c\udf89), which task
